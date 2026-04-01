@@ -1,0 +1,312 @@
+{
+  "day": 1,
+  "players": [
+    {
+      "id": "04ec6d54-ec63-4e72-a7fe-3ce0ea400fe2",
+      "name": "Snirk83",
+      "power": 58,
+      "maxAnchors": 10,
+      "anchors": 10,
+      "isOnline": false,
+      "marker": "",
+      "team": "main",
+      "team2Power": null,
+      "markers": []
+    },
+    {
+      "id": "e6c43fe5-3aca-452d-a6d7-5d7dcba3de3d",
+      "name": "RedRoseRavyn",
+      "power": 22.7,
+      "maxAnchors": 10,
+      "anchors": 10,
+      "isOnline": false,
+      "marker": "",
+      "team": "main",
+      "team2Power": null,
+      "markers": [
+        "onceDaily"
+      ]
+    },
+    {
+      "id": "44e69b21-ccfe-470b-b876-af3611fc30b6",
+      "name": "Danniella26",
+      "power": 20.1,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "marker": "",
+      "team": "main",
+      "team2Power": null,
+      "markers": []
+    },
+    {
+      "id": "9cdd2c09-3c0a-4f93-b20d-c5b89a966eca",
+      "name": "diavolica",
+      "power": 44.9,
+      "maxAnchors": 10,
+      "anchors": 8,
+      "isOnline": false,
+      "marker": "",
+      "team": "main",
+      "team2Power": null,
+      "markers": []
+    },
+    {
+      "id": "ec8bfed9-096a-4b6d-892f-85dfbc799c8f",
+      "name": "ceewoo",
+      "power": 5.58,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "marker": "",
+      "team": "main",
+      "team2Power": null,
+      "markers": []
+    },
+    {
+      "id": "c431d9ba-0b5a-43d4-a3ef-5cc29366af2f",
+      "name": "Big Fish",
+      "power": 34,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "c902df4d-5228-4008-a395-d4ee438fd7b2",
+      "name": "Göktürk",
+      "power": 41.78,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 7,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "f1f7768c-c32b-444b-ae76-1ce9e38b75e0",
+      "name": "iErnee",
+      "power": 40.04,
+      "team2Power": null,
+      "maxAnchors": 10,
+      "anchors": 10,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "28b97e33-d98d-4522-9af4-ac7a4fc3d9c1",
+      "name": "Brewster",
+      "power": 24.71,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "54653f83-090d-47b9-a660-009bdbddcc3a",
+      "name": "Golferguy667",
+      "power": 77.58,
+      "team2Power": null,
+      "maxAnchors": 10,
+      "anchors": 10,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "b8f6f138-c086-42cf-91a8-bec8d5c61df0",
+      "name": "Raku",
+      "power": 51.54,
+      "team2Power": null,
+      "maxAnchors": 10,
+      "anchors": 10,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "527f00ed-4bad-4a6f-827d-4c446edec4a0",
+      "name": "Mateus.castro",
+      "power": 23,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "4f102181-7715-4bfa-ba4d-a79f92bd63d8",
+      "name": "Maverick",
+      "power": 24,
+      "team2Power": null,
+      "maxAnchors": 10,
+      "anchors": 10,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "04e2ef02-51f0-4e16-8311-9dd75ce239b6",
+      "name": "RPD",
+      "power": 40.8,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "4d01c156-cf91-463a-9e86-7177c9ed3dff",
+      "name": "Mark~",
+      "power": 61.78,
+      "team2Power": null,
+      "maxAnchors": 10,
+      "anchors": 10,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "6ae98622-7eb4-4837-bc08-9be2b5f55b4a",
+      "name": "Tiny Tot",
+      "power": 47.98,
+      "team2Power": null,
+      "maxAnchors": 10,
+      "anchors": 9,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "d79a04aa-c46a-4acb-b8ee-767b83c3aff2",
+      "name": "xD4M13N",
+      "power": 51.1,
+      "team2Power": null,
+      "maxAnchors": 10,
+      "anchors": 10,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "73d6108f-b35d-4ca2-9790-6aa2553cc217",
+      "name": "Chudson357",
+      "power": 30.8,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "9f268299-1b5b-4955-be82-98cd55dd28cf",
+      "name": "Trixi",
+      "power": 100,
+      "team2Power": 82.85,
+      "maxAnchors": 10,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "bc835f8f-677b-4f2b-ba5d-dde01610bb45",
+      "name": "Fausto 131277",
+      "power": 51,
+      "team2Power": null,
+      "maxAnchors": 10,
+      "anchors": 9,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "73c63b1a-501b-4c46-a621-384106bdf086",
+      "name": "simply777",
+      "power": 60,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "d032413c-6405-4fd1-9501-011e95fbd91d",
+      "name": "Viva",
+      "power": 18.32,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "96344fe5-fa80-45ed-9d0e-6d62b58012c8",
+      "name": "mogavk",
+      "power": 38.14,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "6b95c82c-0bff-45c7-b622-1e5600261a5b",
+      "name": "Boubbams",
+      "power": 27.8,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "d10d6277-30c8-4836-b282-09b8c07d60e7",
+      "name": "kewllewk",
+      "power": 23.43,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "71ec4227-331b-4475-88eb-a24b40a30b6e",
+      "name": "SpittingVenom",
+      "power": 27.63,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "bddbe82d-ef63-42a4-8fc8-016932305c1a",
+      "name": "AlexM37",
+      "power": 31.54,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 7,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "7d7f201c-bfc0-4a76-8d61-d8da015e7ce1",
+      "name": "Richard Gansey",
+      "power": 54,
+      "team2Power": null,
+      "maxAnchors": 10,
+      "anchors": 10,
+      "isOnline": false,
+      "markers": []
+    },
+    {
+      "id": "f69288ba-53c1-431f-bde3-e61fa3791d79",
+      "name": "Gichard Ransey",
+      "power": 7.3,
+      "team2Power": null,
+      "maxAnchors": 8,
+      "anchors": 8,
+      "isOnline": false,
+      "markers": []
+    }
+  ],
+  "enemyPower": "40m",
+  "threshold": 5,
+  "activeTab": "planner",
+  "plannerSearch": "",
+  "rosterSearch": "Mave"
+}
