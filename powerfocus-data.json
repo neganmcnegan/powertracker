@@ -1,12 +1,12 @@
 {
-  "day": 1,
+  "day": 2,
   "players": [
     {
       "id": "04ec6d54-ec63-4e72-a7fe-3ce0ea400fe2",
       "name": "Snirk83",
       "power": 58,
       "maxAnchors": 10,
-      "anchors": 10,
+      "anchors": 20,
       "isOnline": false,
       "marker": "",
       "team": "main",
@@ -18,7 +18,7 @@
       "name": "RedRoseRavyn",
       "power": 22.7,
       "maxAnchors": 10,
-      "anchors": 10,
+      "anchors": 20,
       "isOnline": false,
       "marker": "",
       "team": "main",
@@ -32,7 +32,7 @@
       "name": "Danniella26",
       "power": 20.1,
       "maxAnchors": 8,
-      "anchors": 8,
+      "anchors": 16,
       "isOnline": false,
       "marker": "",
       "team": "main",
@@ -44,7 +44,7 @@
       "name": "diavolica",
       "power": 44.9,
       "maxAnchors": 10,
-      "anchors": 8,
+      "anchors": 18,
       "isOnline": false,
       "marker": "",
       "team": "main",
@@ -56,7 +56,7 @@
       "name": "ceewoo",
       "power": 5.58,
       "maxAnchors": 8,
-      "anchors": 8,
+      "anchors": 16,
       "isOnline": false,
       "marker": "",
       "team": "main",
@@ -69,7 +69,7 @@
       "power": 34,
       "team2Power": null,
       "maxAnchors": 8,
-      "anchors": 8,
+      "anchors": 16,
       "isOnline": false,
       "markers": []
     },
@@ -79,7 +79,7 @@
       "power": 41.78,
       "team2Power": null,
       "maxAnchors": 8,
-      "anchors": 7,
+      "anchors": 16,
       "isOnline": false,
       "markers": []
     },
@@ -89,7 +89,7 @@
       "power": 40.04,
       "team2Power": null,
       "maxAnchors": 10,
-      "anchors": 10,
+      "anchors": 20,
       "isOnline": false,
       "markers": []
     },
@@ -99,7 +99,7 @@
       "power": 24.71,
       "team2Power": null,
       "maxAnchors": 8,
-      "anchors": 8,
+      "anchors": 16,
       "isOnline": false,
       "markers": []
     },
@@ -109,7 +109,7 @@
       "power": 77.58,
       "team2Power": null,
       "maxAnchors": 10,
-      "anchors": 10,
+      "anchors": 20,
       "isOnline": false,
       "markers": []
     },
@@ -119,7 +119,7 @@
       "power": 51.54,
       "team2Power": null,
       "maxAnchors": 10,
-      "anchors": 10,
+      "anchors": 20,
       "isOnline": false,
       "markers": []
     },
@@ -129,7 +129,7 @@
       "power": 23,
       "team2Power": null,
       "maxAnchors": 8,
-      "anchors": 8,
+      "anchors": 16,
       "isOnline": false,
       "markers": []
     },
@@ -139,7 +139,7 @@
       "power": 24,
       "team2Power": null,
       "maxAnchors": 10,
-      "anchors": 10,
+      "anchors": 20,
       "isOnline": false,
       "markers": []
     },
@@ -149,7 +149,7 @@
       "power": 40.8,
       "team2Power": null,
       "maxAnchors": 8,
-      "anchors": 8,
+      "anchors": 16,
       "isOnline": false,
       "markers": []
     },
@@ -159,7 +159,7 @@
       "power": 61.78,
       "team2Power": null,
       "maxAnchors": 10,
-      "anchors": 10,
+      "anchors": 20,
       "isOnline": false,
       "markers": []
     },
@@ -169,7 +169,7 @@
       "power": 47.98,
       "team2Power": null,
       "maxAnchors": 10,
-      "anchors": 9,
+      "anchors": 19,
       "isOnline": false,
       "markers": []
     },
@@ -179,134 +179,19 @@
       "power": 51.1,
       "team2Power": null,
       "maxAnchors": 10,
-      "anchors": 10,
+      "anchors": 20,
       "isOnline": false,
       "markers": []
     },
     {
       "id": "73d6108f-b35d-4ca2-9790-6aa2553cc217",
       "name": "Chudson357",
-      "power": 30.8,
-      "team2Power": null,
-      "maxAnchors": 8,
-      "anchors": 8,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "9f268299-1b5b-4955-be82-98cd55dd28cf",
-      "name": "Trixi",
-      "power": 100,
-      "team2Power": 82.85,
-      "maxAnchors": 10,
-      "anchors": 8,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "bc835f8f-677b-4f2b-ba5d-dde01610bb45",
-      "name": "Fausto 131277",
-      "power": 51,
-      "team2Power": null,
-      "maxAnchors": 10,
-      "anchors": 9,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "73c63b1a-501b-4c46-a621-384106bdf086",
-      "name": "simply777",
-      "power": 60,
-      "team2Power": null,
-      "maxAnchors": 8,
-      "anchors": 8,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "d032413c-6405-4fd1-9501-011e95fbd91d",
-      "name": "Viva",
-      "power": 18.32,
-      "team2Power": null,
-      "maxAnchors": 8,
-      "anchors": 8,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "96344fe5-fa80-45ed-9d0e-6d62b58012c8",
-      "name": "mogavk",
-      "power": 38.14,
-      "team2Power": null,
-      "maxAnchors": 8,
-      "anchors": 8,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "6b95c82c-0bff-45c7-b622-1e5600261a5b",
-      "name": "Boubbams",
-      "power": 27.8,
-      "team2Power": null,
-      "maxAnchors": 8,
-      "anchors": 8,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "d10d6277-30c8-4836-b282-09b8c07d60e7",
-      "name": "kewllewk",
-      "power": 23.43,
-      "team2Power": null,
-      "maxAnchors": 8,
-      "anchors": 8,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "71ec4227-331b-4475-88eb-a24b40a30b6e",
-      "name": "SpittingVenom",
-      "power": 27.63,
-      "team2Power": null,
-      "maxAnchors": 8,
-      "anchors": 8,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "bddbe82d-ef63-42a4-8fc8-016932305c1a",
-      "name": "AlexM37",
-      "power": 31.54,
-      "team2Power": null,
-      "maxAnchors": 8,
-      "anchors": 7,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "7d7f201c-bfc0-4a76-8d61-d8da015e7ce1",
-      "name": "Richard Gansey",
-      "power": 54,
-      "team2Power": null,
-      "maxAnchors": 10,
-      "anchors": 10,
-      "isOnline": false,
-      "markers": []
-    },
-    {
-      "id": "f69288ba-53c1-431f-bde3-e61fa3791d79",
-      "name": "Gichard Ransey",
-      "power": 7.3,
+      "power": 30.75,
       "team2Power": null,
       "maxAnchors": 8,
       "anchors": 8,
       "isOnline": false,
       "markers": []
     }
-  ],
-  "enemyPower": "40m",
-  "threshold": 5,
-  "activeTab": "planner",
-  "plannerSearch": "",
-  "rosterSearch": "Mave"
+  ]
 }
