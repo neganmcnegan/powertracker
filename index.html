@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alliance Tracker & Attack Planner</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        /* Hide number input arrows */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <!-- Header & Controls -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl">
+            <div>
+                <h1 class="text-3xl font-black bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">Alliance Tracker</h1>
+                <p class="text-slate-400 mt-1">Manage your team and plan attacks efficiently.</p>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-4">
+                <!-- Day Counter -->
+                <div class="flex items-center gap-3 bg-slate-800 px-4 py-2 rounded-xl border border-slate-700">
+                    <i class="fas fa-clock text-blue-400 text-xl"></i>
+                    <div class="flex flex-col">
+                        <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Current Day</span>
+                        <span id="day-display" class="text-xl font-black leading-none">1</span>
+                    </div>
+                    <div class="ml-2 flex gap-2">
+                        <button onclick="goBackDay()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-100 text-sm font-bold rounded-lg transition-colors">
+                            Previous Day
+                        </button>
+                        <button onclick="advanceDay()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold rounded-lg transition-colors">
+                            Next Day
+                        </button>
+                        <button onclick="endEvent()" class="px-3 py-1.5 bg-red-700 hover:bg-red-600 text-white text-sm font-bold rounded-lg transition-colors">
+                            End Event
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Backup Controls -->
+                <div class="flex gap-2">
+                    <button onclick="exportData()" class="p-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition-colors" title="Save Backup to PC">
+                        <i class="fas fa-save text-lg"></i>
+                    </button>
+                    <button onclick="document.getElementById('fileInput').click()" class="p-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition-colors" title="Load Backup from PC">
+                        <i class="fas fa-upload text-lg"></i>
+                    </button>
+                    <input type="file" id="fileInput" onchange="importData(event)" accept=".json" class="hidden" />
+                </div>
+            </div>
+        </header>
+
+        <!-- Tab Navigation -->
+        <div class="flex p-1 bg-slate-900 rounded-xl max-w-sm border border-slate-800">
+            <button id="tab-planner" onclick="switchTab('planner')" class="flex-1 py-3 text-sm font-bold rounded-lg transition-all bg-indigo-600 text-white shadow-md">
+                Attack Planner
+            </button>
+            <button id="tab-roster" onclick="switchTab('roster')" class="flex-1 py-3 text-sm font-bold rounded-lg transition-all text-slate-400 hover:text-white hover:bg-slate-800">
+                Manage Roster (<span id="roster-count">0</span>)
+            </button>
+        </div>
+
+        <!-- --- TAB: ATTACK PLANNER --- -->
+        <div id="view-planner" class="space-y-6">
+            <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-lg flex flex-col md:flex-row gap-6 items-end">
+                <div class="flex-1 w-full">
+                    <label class="block text-sm font-bold text-slate-400 mb-2">Target Enemy Power</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fas fa-shield-virus text-red-400 text-xl"></i>
+                        </div>
+                        <input type="text" id="enemyPower" oninput="updatePlanner()" placeholder="Enter enemy power... e.g. 42,85m" class="w-full pl-12 pr-4 py-4 bg-slate-950 border-2 border-slate-700 focus:border-red-500 rounded-xl text-xl font-bold text-white placeholder-slate-600 outline-none transition-colors" />
+                    </div>
+                </div>
+                <div class="w-full md:w-48">
+                    <label class="block text-sm font-bold text-slate-400 mb-2" title="How many millions stronger is considered 'best'?">"Best" Threshold</label>
+                    <input type="number" id="threshold" oninput="updatePlanner()" class="w-full px-4 py-4 bg-slate-950 border-2 border-slate-800 focus:border-indigo-500 rounded-xl text-lg font-bold text-white outline-none transition-colors" />
+                </div>
+            </div>
+
+            <div class="bg-slate-900/70 p-4 rounded-2xl border border-slate-800">
+                <label class="block text-sm font-bold text-slate-400 mb-2">Find Player In Planner</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <i class="fas fa-search text-slate-500"></i>
+                    </div>
+                    <input type="text" id="plannerSearch" oninput="updatePlannerSearch()" placeholder="Search player name..." class="w-full pl-11 pr-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white outline-none focus:border-indigo-500 transition-colors" />
+                </div>
+            </div>
+
+            <!-- Planner Results Grid -->
+            <div id="team2-reserve-note" class="hidden px-4 py-3 bg-blue-900/20 border border-blue-700/40 rounded-xl text-sm text-blue-200">
+                Team 2 is being held in reserve until all other valid attackers are out of anchors.
+            </div>
+
+            <div id="planner-results" class="hidden grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Best to Attack -->
+                <div class="space-y-4">
+                    <div class="bg-green-900/30 border border-green-700/50 p-4 rounded-xl flex items-center gap-3">
+                        <i class="fas fa-check-shield text-green-400 text-2xl"></i>
+                        <div>
+                            <h2 class="font-black text-green-400">Best to Attack</h2>
+                            <p class="text-xs text-green-200/70">Stronger, but within +<span id="display-threshold">5</span>m</p>
+                        </div>
+                    </div>
+                    <div id="list-best" class="space-y-3"></div>
+                </div>
+
+                <!-- Can Also Attack -->
+                <div class="space-y-4">
+                    <div class="bg-yellow-900/30 border border-yellow-700/50 p-4 rounded-xl flex items-center gap-3">
+                        <i class="fas fa-shield text-yellow-400 text-2xl"></i>
+                        <div>
+                            <h2 class="font-black text-yellow-400">Can Also Attack</h2>
+                            <p class="text-xs text-yellow-200/70">Over target threshold</p>
+                        </div>
+                    </div>
+                    <div id="list-also" class="space-y-3"></div>
+                </div>
+
+                <!-- Can't Attack -->
+                <div class="space-y-4 opacity-75">
+                    <div class="bg-red-900/20 border border-red-900/50 p-4 rounded-xl flex items-center gap-3">
+                        <i class="fas fa-times-circle text-red-400 text-2xl"></i>
+                        <div>
+                            <h2 class="font-black text-red-400">Can't Attack</h2>
+                            <p class="text-xs text-red-200/50">Weaker than enemy</p>
+                        </div>
+                    </div>
+                    <div id="list-cant" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <!-- Empty State for Planner -->
+            <div id="planner-empty" class="py-20 text-center bg-slate-900/50 border border-slate-800 rounded-2xl border-dashed">
+                <i class="fas fa-shield-virus text-slate-700 text-5xl mb-4"></i>
+                <h3 class="text-xl font-bold text-slate-400">Enter an Enemy Power</h3>
+                <p class="text-slate-500 mt-2">To see who is best suited for the attack.</p>
+            </div>
+        </div>
+
+        <!-- --- TAB: MANAGE ROSTER --- -->
+        <div id="view-roster" class="hidden grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Add Player Form -->
+            <div class="lg:col-span-1 space-y-4">
+                <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-lg sticky top-6">
+                    <h2 class="text-xl font-black mb-6 flex items-center gap-2">
+                        <i class="fas fa-user-plus text-indigo-400"></i> Add Team Member
+                    </h2>
+                    <form onsubmit="addPlayer(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-400 mb-1">Name</label>
+                            <input type="text" id="newName" required placeholder="Player Name" class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white outline-none focus:border-indigo-500 transition-colors" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-400 mb-1">Power Level</label>
+                            <input type="text" id="newPower" required placeholder="e.g. 85m or 42,85m" class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white outline-none focus:border-indigo-500 transition-colors" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-400 mb-1">Anchors Per Day</label>
+                            <input type="number" id="newAnchors" min="1" step="1" value="8" required class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white outline-none focus:border-indigo-500 transition-colors" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-400 mb-1">Team 2 Power</label>
+                            <input type="text" id="newTeam2Power" placeholder="Optional fallback power" class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white outline-none focus:border-indigo-500 transition-colors" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-400 mb-2">Markers</label>
+                            <div id="newMarkerButtons" class="flex flex-wrap gap-2"></div>
+                        </div>
+                        <button type="submit" class="w-full py-3 mt-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition-colors shadow-lg shadow-indigo-900/50">
+                            Add Member
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Players List Container -->
+            <div class="lg:col-span-2 space-y-4">
+                <div class="bg-slate-900/70 p-4 rounded-2xl border border-slate-800">
+                    <label class="block text-sm font-bold text-slate-400 mb-2">Find Player In Roster</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fas fa-search text-slate-500"></i>
+                        </div>
+                        <input type="text" id="rosterSearch" oninput="updateRosterSearch()" placeholder="Search player name..." class="w-full pl-11 pr-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white outline-none focus:border-indigo-500 transition-colors" />
+                    </div>
+                </div>
+                <div id="roster-empty" class="hidden text-center py-20 bg-slate-900/50 border border-slate-800 rounded-2xl border-dashed">
+                    <p class="text-slate-500">Your roster is empty. Add people on the left!</p>
+                </div>
+                <div id="roster-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Roster cards get injected here -->
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        // --- State Management ---
+        const MARKER_OPTIONS = [
+            { key: 'onceDaily', label: 'Only online once a day' },
+            { key: 'doesntListen', label: "Doesn't listen" },
+            { key: 'slowResponder', label: 'Slow responder' },
+            { key: 'needsPing', label: 'Needs ping' }
+        ];
+        const PUBLISHED_DATA_FILE = 'powerfocus-data.json';
+        const DEFAULT_PLANNER_SEARCH = '';
+        const DEFAULT_ROSTER_SEARCH = '';
+
+        let state = {
+            activeTab: 'planner',
+            day: 1,
+            players: [],
+            enemyPower: '',
+            threshold: 5,
+            plannerSearch: DEFAULT_PLANNER_SEARCH,
+            rosterSearch: DEFAULT_ROSTER_SEARCH
+        };
+
+        let editingId = null;
+        let newPlayerMarkers = [];
+
+        function normalizePlayer(player) {
+            const maxAnchors = Math.max(1, parseInt(player.maxAnchors, 10) || 8);
+            const parsedAnchors = parseInt(player.anchors, 10);
+            const parsedMainPower = Number.isFinite(player.power) ? player.power : parsePowerValue(String(player.power || ''));
+            const parsedTeam2Power = parsePowerValue(String(player.team2Power ?? ''));
+            const markers = Array.isArray(player.markers)
+                ? player.markers.filter(marker => MARKER_OPTIONS.some(option => option.key === marker))
+                : [];
+
+            return {
+                ...player,
+                power: Number.isFinite(parsedMainPower) ? parsedMainPower : 0,
+                team2Power: Number.isFinite(parsedTeam2Power) ? parsedTeam2Power : null,
+                maxAnchors,
+                anchors: Number.isFinite(parsedAnchors) ? Math.max(0, parsedAnchors) : maxAnchors,
+                isOnline: Boolean(player.isOnline),
+                markers
+            };
+        }
+
+        function applyLoadedState(parsed) {
+            state.day = parsed.day || 1;
+            state.players = (parsed.players || []).map(normalizePlayer);
+            state.enemyPower = parsed.enemyPower || '';
+            state.threshold = parsed.threshold !== undefined ? parsed.threshold : 5;
+            state.activeTab = parsed.activeTab || 'planner';
+            state.plannerSearch = parsed.plannerSearch || DEFAULT_PLANNER_SEARCH;
+            state.rosterSearch = parsed.rosterSearch || DEFAULT_ROSTER_SEARCH;
+        }
+
+        function getSerializableState() {
+            return {
+                day: state.day,
+                players: state.players,
+                enemyPower: state.enemyPower,
+                threshold: state.threshold,
+                activeTab: state.activeTab,
+                plannerSearch: state.plannerSearch,
+                rosterSearch: state.rosterSearch
+            };
+        }
+
+        async function loadPublishedState() {
+            try {
+                const response = await fetch(`${PUBLISHED_DATA_FILE}?v=${Date.now()}`, { cache: 'no-store' });
+                if (!response.ok) return false;
+                const parsed = await response.json();
+                applyLoadedState(parsed);
+                localStorage.setItem('allianceTrackerData', JSON.stringify(getSerializableState()));
+                return true;
+            } catch (error) {
+                console.warn('Published data file not loaded', error);
+                return false;
+            }
+        }
+
+        async function init() {
+            const loadedPublishedState = await loadPublishedState();
+
+            if (!loadedPublishedState) {
+                const savedData = localStorage.getItem('allianceTrackerData');
+                if (savedData) {
+                    try {
+                        applyLoadedState(JSON.parse(savedData));
+                    } catch (e) {
+                        console.error('Error loading local storage data', e);
+                    }
+                }
+            }
+
+            document.getElementById('enemyPower').value = state.enemyPower;
+            document.getElementById('threshold').value = state.threshold;
+            document.getElementById('plannerSearch').value = state.plannerSearch;
+            document.getElementById('rosterSearch').value = state.rosterSearch;
+
+            switchTab(state.activeTab, false);
+            renderAll();
+        }
+
+        function saveData() {
+            localStorage.setItem('allianceTrackerData', JSON.stringify(getSerializableState()));
+            renderAll();
+        }
+
+        function parsePowerValue(value) {
+            if (typeof value === 'number') {
+                return Number.isFinite(value) ? value : NaN;
+            }
+
+            if (typeof value !== 'string') return NaN;
+
+            const trimmed = value.trim().toLowerCase().replace(/\s+/g, '');
+            if (!trimmed) return NaN;
+
+            const match = trimmed.match(/^(-?[\d.,]+)([kmbt]?)$/);
+            if (!match) return NaN;
+
+            let numericPart = match[1];
+            const suffix = match[2];
+            const commaCount = (numericPart.match(/,/g) || []).length;
+            const dotCount = (numericPart.match(/\./g) || []).length;
+            const lastComma = numericPart.lastIndexOf(',');
+            const lastDot = numericPart.lastIndexOf('.');
+
+            if (commaCount && dotCount) {
+                const decimalSeparator = lastComma > lastDot ? ',' : '.';
+                const thousandsSeparator = decimalSeparator === ',' ? '.' : ',';
+                numericPart = numericPart.replace(new RegExp('\\' + thousandsSeparator, 'g'), '');
+                if (decimalSeparator === ',') {
+                    numericPart = numericPart.replace(',', '.');
+                }
+            } else if (commaCount) {
+                const digitsAfterComma = numericPart.length - lastComma - 1;
+                if (commaCount > 1 || (!suffix && digitsAfterComma === 3)) {
+                    numericPart = numericPart.replace(/,/g, '');
+                } else {
+                    numericPart = numericPart.replace(',', '.');
+                }
+            } else if (dotCount > 1) {
+                numericPart = numericPart.replace(/\./g, '');
+            }
+
+            const baseValue = parseFloat(numericPart);
+            if (Number.isNaN(baseValue)) return NaN;
+
+            const multipliers = { '': 1, k: 0.001, m: 1, b: 1000, t: 1000000 };
+
+            if (!suffix && Math.abs(baseValue) >= 1000000) {
+                return baseValue / 1000000;
+            }
+
+            return baseValue * multipliers[suffix];
+        }
+
+        function formatCompactNumber(value) {
+            const absValue = Math.abs(value);
+            const rounded = absValue >= 100 ? value.toFixed(0) : absValue >= 10 ? value.toFixed(1) : value.toFixed(2);
+            return rounded.replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1');
+        }
+
+        function formatPowerValue(value) {
+            if (!Number.isFinite(value)) return '';
+
+            const absValue = Math.abs(value);
+            if (absValue >= 1000000) return `${formatCompactNumber(value / 1000000)}t`;
+            if (absValue >= 1000) return `${formatCompactNumber(value / 1000)}b`;
+            if (absValue >= 1) return `${formatCompactNumber(value)}m`;
+            if (absValue >= 0.001) return `${formatCompactNumber(value * 1000)}k`;
+            return formatCompactNumber(value);
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getMarkerLabel(markerKey) {
+            const option = MARKER_OPTIONS.find(item => item.key === markerKey);
+            return option ? option.label : markerKey;
+        }
+
+        function toggleMarker(list, markerKey) {
+            return list.includes(markerKey)
+                ? list.filter(item => item !== markerKey)
+                : [...list, markerKey];
+        }
+
+        function toggleNewPlayerMarker(markerKey) {
+            newPlayerMarkers = toggleMarker(newPlayerMarkers, markerKey);
+            renderAll();
+        }
+
+        function toggleEditMarker(id, markerKey) {
+            const player = state.players.find(item => item.id === id);
+            if (!player) return;
+            player.markers = toggleMarker(player.markers || [], markerKey);
+            const container = document.getElementById(`edit-marker-buttons-${id}`);
+            if (container) {
+                container.innerHTML = renderMarkerButtons(id, player.markers, true);
+            }
+        }
+
+        function addPlayer(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('newName');
+            const powerInput = document.getElementById('newPower');
+            const team2PowerInput = document.getElementById('newTeam2Power');
+            const anchorsInput = document.getElementById('newAnchors');
+
+            const name = nameInput.value.trim();
+            const power = parsePowerValue(powerInput.value);
+            const team2PowerRaw = team2PowerInput.value.trim();
+            const team2Power = team2PowerRaw ? parsePowerValue(team2PowerRaw) : NaN;
+            const maxAnchors = Math.max(1, parseInt(anchorsInput.value, 10) || 0);
+
+            if (!name || isNaN(power) || maxAnchors < 1 || (team2PowerRaw && isNaN(team2Power))) return;
+
+            state.players.push(normalizePlayer({
+                id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+                name,
+                power,
+                team2Power: team2PowerRaw ? team2Power : null,
+                maxAnchors,
+                anchors: maxAnchors,
+                isOnline: false,
+                markers: [...newPlayerMarkers]
+            }));
+
+            nameInput.value = '';
+            powerInput.value = '';
+            team2PowerInput.value = '';
+            anchorsInput.value = '8';
+            newPlayerMarkers = [];
+
+            saveData();
+        }
+
+        function deletePlayer(id) {
+            state.players = state.players.filter(p => p.id !== id);
+            saveData();
+        }
+
+        function toggleOnline(id) {
+            const player = state.players.find(p => p.id === id);
+            if (player) {
+                player.isOnline = !player.isOnline;
+                saveData();
+            }
+        }
+
+        function useAnchor(id) {
+            const player = state.players.find(p => p.id === id);
+            if (player && player.anchors > 0) {
+                player.anchors -= 1;
+                saveData();
+            }
+        }
+
+        function giveBackAnchor(id) {
+            const player = state.players.find(p => p.id === id);
+            if (player) {
+                player.anchors += 1;
+                saveData();
+            }
+        }
+
+        function advanceDay() {
+            state.players.forEach(p => {
+                p.anchors += p.maxAnchors;
+            });
+            state.day += 1;
+            saveData();
+        }
+
+        function goBackDay() {
+            if (state.day <= 1) return;
+
+            state.players.forEach(p => {
+                p.anchors = Math.max(0, p.anchors - p.maxAnchors);
+            });
+            state.day -= 1;
+            saveData();
+        }
+
+        function endEvent() {
+            state.day = 1;
+            state.players.forEach(p => {
+                p.anchors = p.maxAnchors;
+            });
+            saveData();
+        }
+
+        function startEditing(id) {
+            editingId = id;
+            renderAll();
+            setTimeout(() => {
+                const input = document.getElementById(`edit-name-${id}`);
+                if (input) {
+                    input.focus();
+                    input.select();
+                }
+            }, 10);
+        }
+
+        function savePlayerEdit(id) {
+            const player = state.players.find(p => p.id === id);
+            if (!player) return;
+
+            const name = document.getElementById(`edit-name-${id}`).value.trim();
+            const power = parsePowerValue(document.getElementById(`edit-power-${id}`).value);
+            const team2PowerInput = document.getElementById(`edit-team2power-${id}`).value.trim();
+            const team2Power = team2PowerInput ? parsePowerValue(team2PowerInput) : NaN;
+            const maxAnchors = Math.max(1, parseInt(document.getElementById(`edit-maxanchors-${id}`).value, 10) || 0);
+            const anchors = Math.max(0, parseInt(document.getElementById(`edit-anchors-${id}`).value, 10) || 0);
+
+            if (!name || isNaN(power) || maxAnchors < 1 || (team2PowerInput && isNaN(team2Power))) return;
+
+            player.name = name;
+            player.power = power;
+            player.team2Power = team2PowerInput ? team2Power : null;
+            player.maxAnchors = maxAnchors;
+            player.anchors = anchors;
+
+            editingId = null;
+            saveData();
+        }
+
+        function cancelEditing() {
+            editingId = null;
+            renderAll();
+        }
+
+        function exportData() {
+            const dataToSave = getSerializableState();
+            const dataStr = JSON.stringify(dataToSave, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = PUBLISHED_DATA_FILE;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const parsed = JSON.parse(event.target.result);
+                    if (parsed.players && parsed.day) {
+                        applyLoadedState(parsed);
+                        saveData();
+                        alert('Data file loaded successfully!');
+                    } else {
+                        alert('Invalid backup file format.');
+                    }
+                } catch (err) {
+                    console.error('Parse error', err);
+                    alert('Failed to parse the backup file.');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function switchTab(tab, triggerSave = true) {
+            state.activeTab = tab;
+            if (triggerSave) saveData();
+
+            const tabPlanner = document.getElementById('tab-planner');
+            const tabRoster = document.getElementById('tab-roster');
+
+            if (tab === 'planner') {
+                tabPlanner.className = 'flex-1 py-3 text-sm font-bold rounded-lg transition-all bg-indigo-600 text-white shadow-md';
+                tabRoster.className = 'flex-1 py-3 text-sm font-bold rounded-lg transition-all text-slate-400 hover:text-white hover:bg-slate-800';
+                document.getElementById('view-planner').classList.remove('hidden');
+                document.getElementById('view-roster').classList.add('hidden');
+                document.getElementById('view-roster').classList.remove('grid');
+            } else {
+                tabRoster.className = 'flex-1 py-3 text-sm font-bold rounded-lg transition-all bg-indigo-600 text-white shadow-md';
+                tabPlanner.className = 'flex-1 py-3 text-sm font-bold rounded-lg transition-all text-slate-400 hover:text-white hover:bg-slate-800';
+                document.getElementById('view-planner').classList.add('hidden');
+                document.getElementById('view-roster').classList.remove('hidden');
+                document.getElementById('view-roster').classList.add('grid');
+            }
+        }
+
+        function updatePlanner() {
+            state.enemyPower = document.getElementById('enemyPower').value;
+            state.threshold = parseFloat(document.getElementById('threshold').value) || 0;
+            saveData();
+        }
+
+        function updatePlannerSearch() {
+            state.plannerSearch = document.getElementById('plannerSearch').value;
+            saveData();
+        }
+
+        function updateRosterSearch() {
+            state.rosterSearch = document.getElementById('rosterSearch').value;
+            saveData();
+        }
+
+        function matchesPlayerSearch(player, searchText) {
+            const normalizedSearch = (searchText || '').trim().toLowerCase();
+            if (!normalizedSearch) return true;
+            return player.name.toLowerCase().includes(normalizedSearch);
+        }
+
+        function sortPlayers(list) {
+            return [...list].sort((a, b) => {
+                if (a.isOnline && !b.isOnline) return -1;
+                if (!a.isOnline && b.isOnline) return 1;
+                return b.power - a.power;
+            });
+        }
+
+        function getPlayerAttackEntries(player) {
+            const entries = [{ player, mode: 'main', label: 'Main Team', power: player.power }];
+            if (Number.isFinite(player.team2Power) && player.team2Power > 0) {
+                entries.push({ player, mode: 'team2', label: 'Team 2', power: player.team2Power });
+            }
+            return entries;
+        }
+
+        function sortEntries(list) {
+            return [...list].sort((a, b) => {
+                if (a.player.isOnline && !b.player.isOnline) return -1;
+                if (!a.player.isOnline && b.player.isOnline) return 1;
+                if (a.mode === 'main' && b.mode === 'team2') return -1;
+                if (a.mode === 'team2' && b.mode === 'main') return 1;
+                return b.power - a.power;
+            });
+        }
+
+        function renderMarkerButtons(playerId, selectedMarkers, editing) {
+            return MARKER_OPTIONS.map(option => {
+                const isSelected = selectedMarkers.includes(option.key);
+                const onclick = editing
+                    ? `toggleEditMarker('${playerId}', '${option.key}')`
+                    : `toggleNewPlayerMarker('${option.key}')`;
+
+                return `<button type="button" onclick="${onclick}" class="px-3 py-2 rounded-lg border text-xs font-bold transition-colors ${isSelected ? 'bg-amber-500/20 border-amber-400/60 text-amber-100' : 'bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500 hover:text-slate-200'}">${escapeHtml(option.label)}</button>`;
+            }).join('');
+        }
+
+        function renderAll() {
+            document.getElementById('day-display').innerText = state.day;
+            document.getElementById('roster-count').innerText = state.players.length;
+
+            const sortedPlayers = sortPlayers(state.players);
+            const filteredRosterPlayers = sortedPlayers.filter(player => matchesPlayerSearch(player, state.rosterSearch));
+            const rosterList = document.getElementById('roster-list');
+            const rosterEmpty = document.getElementById('roster-empty');
+
+            if (sortedPlayers.length === 0) {
+                rosterList.innerHTML = '';
+                rosterEmpty.classList.remove('hidden');
+            } else {
+                rosterEmpty.classList.add('hidden');
+                rosterList.innerHTML = filteredRosterPlayers.length
+                    ? filteredRosterPlayers.map(player => generatePlayerCardHTML(player, 'roster')).join('')
+                    : `<p class="text-slate-500 text-center py-8 md:col-span-2">No player matches that search.</p>`;
+            }
+
+            const newMarkerButtons = document.getElementById('newMarkerButtons');
+            if (newMarkerButtons) {
+                newMarkerButtons.innerHTML = renderMarkerButtons('new', newPlayerMarkers, false);
+            }
+
+            const target = parsePowerValue(state.enemyPower) || 0;
+            const diff = state.threshold;
+            document.getElementById('display-threshold').innerText = diff;
+
+            const plannerResults = document.getElementById('planner-results');
+            const plannerEmpty = document.getElementById('planner-empty');
+            const team2ReserveNote = document.getElementById('team2-reserve-note');
+
+            if (target === 0 || isNaN(target)) {
+                plannerResults.classList.add('hidden');
+                plannerResults.classList.remove('grid');
+                plannerEmpty.classList.remove('hidden');
+                team2ReserveNote.classList.add('hidden');
+                return;
+            }
+
+            plannerResults.classList.remove('hidden');
+            plannerResults.classList.add('grid');
+            plannerEmpty.classList.add('hidden');
+
+            const allEntries = sortEntries(sortedPlayers.flatMap(getPlayerAttackEntries));
+            const mainReadyEntries = allEntries.filter(entry => entry.mode === 'main' && entry.player.anchors > 0 && entry.power >= target);
+            const allowTeam2 = mainReadyEntries.length === 0;
+            const visibleEntries = allEntries.filter(entry => (allowTeam2 || entry.mode === 'main') && matchesPlayerSearch(entry.player, state.plannerSearch));
+            const groups = { best: [], canAlso: [], cant: [] };
+
+            visibleEntries.forEach(entry => {
+                if (entry.power >= target && entry.power <= target + diff) {
+                    groups.best.push(entry);
+                } else if (entry.power > target + diff) {
+                    groups.canAlso.push(entry);
+                } else {
+                    groups.cant.push(entry);
+                }
+            });
+
+            const hasTeam2Fallback = allEntries.some(entry => entry.mode === 'team2' && entry.power >= target);
+            team2ReserveNote.classList.toggle('hidden', allowTeam2 || !hasTeam2Fallback);
+
+            const emptyPlannerMessage = state.plannerSearch.trim() ? 'Player not found in this planner view.' : 'No matching players';
+            document.getElementById('list-best').innerHTML = groups.best.length
+                ? groups.best.map(entry => generatePlayerCardHTML(entry, 'planner')).join('')
+                : `<p class="text-slate-500 text-center py-8">${emptyPlannerMessage}</p>`;
+            document.getElementById('list-also').innerHTML = groups.canAlso.length
+                ? groups.canAlso.map(entry => generatePlayerCardHTML(entry, 'planner')).join('')
+                : `<p class="text-slate-500 text-center py-8">${emptyPlannerMessage}</p>`;
+            document.getElementById('list-cant').innerHTML = groups.cant.length
+                ? groups.cant.map(entry => generatePlayerCardHTML(entry, 'planner')).join('')
+                : `<p class="text-slate-500 text-center py-8">${emptyPlannerMessage}</p>`;
+        }
+
+        function generatePlayerCardHTML(data, mode) {
+            const player = mode === 'planner' ? data.player : data;
+            const attackMode = mode === 'planner' ? data.mode : 'main';
+            const displayedPower = mode === 'planner' ? data.power : player.power;
+            const isEditing = mode === 'roster' && editingId === player.id;
+            const escapedName = escapeHtml(player.name);
+            const formattedMainPower = formatPowerValue(player.power);
+            const formattedTeam2Power = Number.isFinite(player.team2Power) ? formatPowerValue(player.team2Power) : '';
+            const formattedDisplayPower = formatPowerValue(displayedPower);
+            const markers = player.markers || [];
+            const markerHtml = markers.length
+                ? `<div class="flex flex-wrap gap-2">${markers.map(marker => `<span class="px-2 py-1 text-xs font-bold rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-200">${escapeHtml(getMarkerLabel(marker))}</span>`).join('')}</div>`
+                : '';
+            const modeBadge = attackMode === 'team2'
+                ? `<span class="px-2 py-1 text-xs font-bold rounded-full bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">Team 2 Attack</span>`
+                : `<span class="px-2 py-1 text-xs font-bold rounded-full bg-slate-700 text-slate-200 border border-slate-600">Main Team</span>`;
+
+            const detailsHtml = isEditing ? `
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">Name</label>
+                        <input type="text" id="edit-name-${player.id}" value="${escapedName}" class="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white outline-none focus:border-indigo-500">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Main Team Power</label>
+                            <input type="text" id="edit-power-${player.id}" value="${formattedMainPower}" class="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Team 2 Power</label>
+                            <input type="text" id="edit-team2power-${player.id}" value="${formattedTeam2Power}" placeholder="Optional" class="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Anchors Per Day</label>
+                            <input type="number" min="1" step="1" id="edit-maxanchors-${player.id}" value="${player.maxAnchors}" class="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Anchors Left</label>
+                            <input type="number" min="0" step="1" id="edit-anchors-${player.id}" value="${player.anchors}" class="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-2">Markers</label>
+                        <div id="edit-marker-buttons-${player.id}" class="flex flex-wrap gap-2">${renderMarkerButtons(player.id, markers, true)}</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="savePlayerEdit('${player.id}')" class="flex-1 py-2 rounded-lg font-bold bg-green-600 hover:bg-green-500 text-white transition-colors">Save</button>
+                        <button onclick="cancelEditing()" class="flex-1 py-2 rounded-lg font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 transition-colors">Cancel</button>
+                    </div>
+                </div>
+            ` : `
+                <div class="space-y-2">
+                    <h3 class="font-bold text-lg flex items-center gap-2 flex-wrap">
+                        ${escapedName}
+                        ${player.isOnline ? `<span class="w-3 h-3 rounded-full bg-green-500 animate-pulse" title="Online"></span>` : ''}
+                        ${modeBadge}
+                    </h3>
+                    <div class="text-sm text-slate-300"><span class="text-slate-400">Main:</span> <span class="font-bold text-white">${formattedMainPower}</span></div>
+                    ${Number.isFinite(player.team2Power) ? `<div class="text-sm text-slate-300"><span class="text-slate-400">Team 2:</span> <span class="font-bold text-fuchsia-200">${formattedTeam2Power}</span></div>` : ''}
+                    ${mode === 'planner' ? `<div class="text-sm text-slate-300"><span class="text-slate-400">Using:</span> <span class="font-bold text-white">${formattedDisplayPower}</span></div>` : ''}
+                    <div class="text-xs text-slate-400">${player.maxAnchors} anchors/day</div>
+                    ${markerHtml}
+                </div>
+            `;
+
+            const actionButtonsHtml = mode === 'planner' ? `
+                <button onclick="useAnchor('${player.id}')" ${player.anchors <= 0 ? 'disabled' : ''} class="flex-1 py-2 rounded-lg font-bold flex items-center justify-center gap-2 transition-transform active:scale-95 ${player.anchors > 0 ? 'bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-900/50' : 'bg-slate-700 text-slate-500 cursor-not-allowed'}">
+                    <i class="fas fa-khanda"></i> Attack (-1)
+                </button>
+            ` : isEditing ? `
+                <button onclick="deletePlayer('${player.id}')" class="px-3 py-2 text-slate-400 hover:text-red-300 hover:bg-red-950/30 rounded-lg transition-colors border border-slate-700">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            ` : `
+                <button onclick="startEditing('${player.id}')" class="flex-1 py-2 rounded-lg font-bold flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+                    <i class="fas fa-pen"></i> Edit
+                </button>
+                <button onclick="deletePlayer('${player.id}')" class="p-2 text-slate-500 hover:text-red-400 hover:bg-slate-700 rounded-lg transition-colors">
+                    <i class="fas fa-trash-alt text-lg"></i>
+                </button>
+            `;
+
+            return `
+                <div class="p-4 rounded-xl border ${player.isOnline ? 'border-green-500/50 bg-green-500/10' : 'border-slate-700 bg-slate-800'} flex flex-col gap-3 transition-colors">
+                    <div class="flex justify-between items-start gap-4">
+                        <div class="flex-1 min-w-0">${detailsHtml}</div>
+                        <div class="flex flex-col items-end shrink-0 gap-1">
+                            <span class="text-2xl font-black text-blue-400">${player.anchors}</span>
+                            <span class="text-xs text-slate-400">Anchors left</span>
+                            <button onclick="giveBackAnchor('${player.id}')" class="text-[11px] px-2 py-1 rounded-md border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-colors" title="Give 1 anchor back">+1 anchor</button>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 mt-auto pt-2 border-t border-slate-700/50">
+                        <button onclick="toggleOnline('${player.id}')" class="flex-1 py-2 rounded-lg font-medium text-sm flex items-center justify-center gap-2 transition-colors ${player.isOnline ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-green-600 text-white hover:bg-green-500'}">
+                            <i class="fas ${player.isOnline ? 'fa-moon' : 'fa-sun'}"></i> ${player.isOnline ? 'Set Offline' : 'Set Online'}
+                        </button>
+                        ${actionButtonsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        init();
+
+    </script>
+</body>
+</html>
