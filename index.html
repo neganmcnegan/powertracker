@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-database-compat.js"></script>
     <style>
         /* Custom scrollbar for a cleaner look */
         ::-webkit-scrollbar { width: 8px; }
@@ -163,10 +165,31 @@
             <!-- Add Player Form -->
             <div class="lg:col-span-1 space-y-4">
                 <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-lg sticky top-6">
+                    <div class="mb-6 p-4 bg-slate-950 border border-slate-800 rounded-xl">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <h2 class="text-lg font-black flex items-center gap-2">
+                                    <i class="fas fa-lock text-amber-400"></i> Edit Lock
+                                </h2>
+                                <p id="unlock-status" class="text-sm text-slate-400 mt-1">Locked. Log in with a fake profile to change shared data.</p>
+                                <p id="firebase-status" class="text-xs text-slate-500 mt-1">Firebase: connecting...</p>
+                            </div>
+                            <button id="lock-button" onclick="lockEditing()" class="hidden px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold rounded-lg transition-colors">
+                                Lock
+                            </button>
+                        </div>
+                        <div id="unlock-panel" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" id="unlockUsername" placeholder="Login name" class="px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white outline-none focus:border-amber-500 transition-colors" />
+                            <input type="password" id="unlockPassword" placeholder="Password" class="px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white outline-none focus:border-amber-500 transition-colors" />
+                            <button onclick="unlockEditing()" class="sm:col-span-2 px-4 py-3 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl transition-colors">
+                                Log In
+                            </button>
+                        </div>
+                    </div>
                     <h2 class="text-xl font-black mb-6 flex items-center gap-2">
                         <i class="fas fa-user-plus text-indigo-400"></i> Add Team Member
                     </h2>
-                    <form onsubmit="addPlayer(event)" class="space-y-4">
+                    <form id="add-player-form" onsubmit="addPlayer(event)" class="space-y-4">
                         <div>
                             <label class="block text-sm font-bold text-slate-400 mb-1">Name</label>
                             <input type="text" id="newName" required placeholder="Player Name" class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-white outline-none focus:border-indigo-500 transition-colors" />
@@ -211,6 +234,13 @@
                 <div id="roster-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Roster cards get injected here -->
                 </div>
+                <div class="bg-slate-900/70 p-4 rounded-2xl border border-slate-800">
+                    <div class="flex items-center gap-2 mb-3">
+                        <i class="fas fa-scroll text-amber-300"></i>
+                        <h3 class="font-black text-slate-200">Change Log</h3>
+                    </div>
+                    <div id="activity-log" class="space-y-2"></div>
+                </div>
             </div>
 
         </div>
@@ -229,6 +259,22 @@
         const PUBLISHED_DATA_FILE = 'powerfocus-data.json';
         const DEFAULT_PLANNER_SEARCH = '';
         const DEFAULT_ROSTER_SEARCH = '';
+        const FAKE_USERS = {
+            kali: 'r4butr3',
+            golferguy: 'golf123',
+            richard: 'richard123',
+            vedroid: 'vedroid123'
+        };
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDnivoFzpZVwbeS1CP7dQXTjUsAmvOtyus",
+            authDomain: "powerfocus-47b2c.firebaseapp.com",
+            databaseURL: "https://powerfocus-47b2c-default-rtdb.firebaseio.com",
+            projectId: "powerfocus-47b2c",
+            storageBucket: "powerfocus-47b2c.firebasestorage.app",
+            messagingSenderId: "902094799861",
+            appId: "1:902094799861:web:5dd471c4be3a99d71956bc"
+        };
+        const FIREBASE_STATE_PATH = 'powerfocusState';
 
         let state = {
             activeTab: 'planner',
@@ -237,27 +283,45 @@
             enemyPower: '',
             threshold: 5,
             plannerSearch: DEFAULT_PLANNER_SEARCH,
-            rosterSearch: DEFAULT_ROSTER_SEARCH
+            rosterSearch: DEFAULT_ROSTER_SEARCH,
+            activityLog: []
         };
 
         let editingId = null;
         let newPlayerMarkers = [];
-
+        let isEditUnlocked = localStorage.getItem('powerfocusEditUnlocked') === 'true';
+        let currentEditorName = localStorage.getItem('powerfocusEditorName') || '';
+        let firebaseDb = null;
+        let firebaseReady = false;
+        let firebaseConnected = false;
+        let isApplyingRemoteState = false;
+        let lastRemoteStateJson = '';
+        function getAnchorCarryCap(maxAnchors) {
+            return 15 + Math.max(1, parseInt(maxAnchors, 10) || 0);
+        }
+        function getMaxAnchorsForDay(maxAnchors, day = state.day) {
+            const dailyAnchors = Math.max(1, parseInt(maxAnchors, 10) || 0);
+            const currentDay = Math.max(1, parseInt(day, 10) || 1);
+            return Math.min(dailyAnchors * currentDay, getAnchorCarryCap(dailyAnchors));
+        }
+        function clampAnchorsForDay(anchors, maxAnchors, day = state.day) {
+            const parsedAnchors = parseInt(anchors, 10);
+            const safeAnchors = Number.isFinite(parsedAnchors) ? parsedAnchors : getMaxAnchorsForDay(maxAnchors, day);
+            return Math.max(0, Math.min(safeAnchors, getMaxAnchorsForDay(maxAnchors, day)));
+        }
         function normalizePlayer(player) {
             const maxAnchors = Math.max(1, parseInt(player.maxAnchors, 10) || 8);
-            const parsedAnchors = parseInt(player.anchors, 10);
             const parsedMainPower = Number.isFinite(player.power) ? player.power : parsePowerValue(String(player.power || ''));
             const parsedTeam2Power = parsePowerValue(String(player.team2Power ?? ''));
             const markers = Array.isArray(player.markers)
                 ? player.markers.filter(marker => MARKER_OPTIONS.some(option => option.key === marker))
                 : [];
-
             return {
                 ...player,
                 power: Number.isFinite(parsedMainPower) ? parsedMainPower : 0,
                 team2Power: Number.isFinite(parsedTeam2Power) ? parsedTeam2Power : null,
                 maxAnchors,
-                anchors: Number.isFinite(parsedAnchors) ? Math.max(0, parsedAnchors) : maxAnchors,
+                anchors: clampAnchorsForDay(player.anchors, maxAnchors),
                 isOnline: Boolean(player.isOnline),
                 markers
             };
@@ -271,6 +335,7 @@
             state.activeTab = parsed.activeTab || 'planner';
             state.plannerSearch = parsed.plannerSearch || DEFAULT_PLANNER_SEARCH;
             state.rosterSearch = parsed.rosterSearch || DEFAULT_ROSTER_SEARCH;
+            state.activityLog = Array.isArray(parsed.activityLog) ? parsed.activityLog : [];
         }
 
         function getSerializableState() {
@@ -281,8 +346,174 @@
                 threshold: state.threshold,
                 activeTab: state.activeTab,
                 plannerSearch: state.plannerSearch,
-                rosterSearch: state.rosterSearch
+                rosterSearch: state.rosterSearch,
+                activityLog: state.activityLog
             };
+        }
+
+        function getSharedState() {
+            return {
+                day: state.day,
+                players: state.players,
+                enemyPower: state.enemyPower,
+                threshold: state.threshold,
+                activeTab: state.activeTab,
+                activityLog: state.activityLog
+            };
+        }
+
+        function syncInputsFromState() {
+            const enemyPowerInput = document.getElementById('enemyPower');
+            const thresholdInput = document.getElementById('threshold');
+            const plannerSearchInput = document.getElementById('plannerSearch');
+            const rosterSearchInput = document.getElementById('rosterSearch');
+
+            if (enemyPowerInput) enemyPowerInput.value = state.enemyPower;
+            if (thresholdInput) thresholdInput.value = state.threshold;
+            if (plannerSearchInput) plannerSearchInput.value = state.plannerSearch;
+            if (rosterSearchInput) rosterSearchInput.value = state.rosterSearch;
+        }
+
+        function updateAuthUI() {
+            const unlockStatus = document.getElementById('unlock-status');
+            const firebaseStatus = document.getElementById('firebase-status');
+            const unlockPanel = document.getElementById('unlock-panel');
+            const lockButton = document.getElementById('lock-button');
+            const addPlayerForm = document.getElementById('add-player-form');
+
+            if (unlockStatus) {
+                unlockStatus.textContent = isEditUnlocked
+                    ? `Logged in as ${currentEditorName}. Shared edits are enabled on this browser.`
+                    : 'Locked. Log in with a fake profile to change shared data.';
+            }
+            if (firebaseStatus) {
+                firebaseStatus.textContent = firebaseReady
+                    ? `Firebase: ${firebaseConnected ? 'connected' : 'waiting for data...'}.`
+                    : 'Firebase: unavailable, using local fallback.';
+            }
+            if (unlockPanel) unlockPanel.classList.toggle('hidden', isEditUnlocked);
+            if (lockButton) lockButton.classList.toggle('hidden', !isEditUnlocked);
+            if (addPlayerForm) {
+                addPlayerForm.classList.toggle('opacity-60', !isEditUnlocked);
+                addPlayerForm.classList.toggle('pointer-events-none', !isEditUnlocked);
+            }
+        }
+
+        function requireEditAccess() {
+            if (isEditUnlocked) return true;
+            alert('Unlock editing first to change the shared tracker.');
+            return false;
+        }
+
+        function formatLogTimestamp(date = new Date()) {
+            return date.toLocaleString([], {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function addActivityLog(message) {
+            const actor = currentEditorName || 'unknown';
+            state.activityLog = [
+                {
+                    actor,
+                    message,
+                    timestamp: formatLogTimestamp()
+                },
+                ...(state.activityLog || [])
+            ].slice(0, 150);
+        }
+
+        function unlockEditing() {
+            const usernameInput = document.getElementById('unlockUsername');
+            const passwordInput = document.getElementById('unlockPassword');
+            const enteredUsername = usernameInput ? usernameInput.value.trim().toLowerCase() : '';
+            const enteredPassword = passwordInput ? passwordInput.value : '';
+
+            if (!enteredUsername || FAKE_USERS[enteredUsername] !== enteredPassword) {
+                alert('Wrong login or password.');
+                return;
+            }
+
+            isEditUnlocked = true;
+            currentEditorName = enteredUsername;
+            localStorage.setItem('powerfocusEditUnlocked', 'true');
+            localStorage.setItem('powerfocusEditorName', currentEditorName);
+            if (usernameInput) usernameInput.value = '';
+            if (passwordInput) passwordInput.value = '';
+            updateAuthUI();
+            renderAll();
+        }
+
+        function lockEditing() {
+            isEditUnlocked = false;
+            currentEditorName = '';
+            localStorage.setItem('powerfocusEditUnlocked', 'false');
+            localStorage.removeItem('powerfocusEditorName');
+            editingId = null;
+            updateAuthUI();
+            renderAll();
+        }
+
+        function initFirebase() {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(FIREBASE_CONFIG);
+                }
+                firebaseDb = firebase.database();
+                firebaseReady = true;
+                firebaseConnected = false;
+
+                firebase.database().ref('.info/connected').on('value', (snapshot) => {
+                    firebaseConnected = snapshot.val() === true;
+                    updateAuthUI();
+                });
+
+                firebaseDb.ref(FIREBASE_STATE_PATH).on('value', (snapshot) => {
+                    const remoteData = snapshot.val();
+                    firebaseConnected = true;
+                    if (!remoteData) {
+                        updateAuthUI();
+                        return;
+                    }
+
+                    const remoteJson = JSON.stringify(remoteData);
+                    lastRemoteStateJson = remoteJson;
+                    isApplyingRemoteState = true;
+                    applyLoadedState(remoteData);
+                    localStorage.setItem('allianceTrackerData', JSON.stringify(getSerializableState()));
+                    syncInputsFromState();
+                    switchTab(state.activeTab, false);
+                    renderAll();
+                    isApplyingRemoteState = false;
+                    updateAuthUI();
+                }, (error) => {
+                    console.error('Firebase listener error', error);
+                    firebaseReady = false;
+                    updateAuthUI();
+                });
+            } catch (error) {
+                console.error('Firebase init failed', error);
+                firebaseReady = false;
+                updateAuthUI();
+            }
+        }
+
+        function pushRemoteState() {
+            if (!firebaseReady || !firebaseDb || !isEditUnlocked || isApplyingRemoteState) return;
+
+            const sharedState = getSharedState();
+            const sharedStateJson = JSON.stringify(sharedState);
+            if (sharedStateJson === lastRemoteStateJson) return;
+
+            lastRemoteStateJson = sharedStateJson;
+            firebaseDb.ref(FIREBASE_STATE_PATH).set(sharedState).catch((error) => {
+                console.error('Failed to save to Firebase', error);
+                alert('Firebase save failed. Check your connection and database rules.');
+            });
         }
 
         async function loadPublishedState() {
@@ -313,17 +544,17 @@
                 }
             }
 
-            document.getElementById('enemyPower').value = state.enemyPower;
-            document.getElementById('threshold').value = state.threshold;
-            document.getElementById('plannerSearch').value = state.plannerSearch;
-            document.getElementById('rosterSearch').value = state.rosterSearch;
+            syncInputsFromState();
 
             switchTab(state.activeTab, false);
+            updateAuthUI();
             renderAll();
+            initFirebase();
         }
 
-        function saveData() {
+        function saveData(pushRemote = false) {
             localStorage.setItem('allianceTrackerData', JSON.stringify(getSerializableState()));
+            if (pushRemote) pushRemoteState();
             renderAll();
         }
 
@@ -420,6 +651,7 @@
         }
 
         function toggleEditMarker(id, markerKey) {
+            if (!requireEditAccess()) return;
             const player = state.players.find(item => item.id === id);
             if (!player) return;
             player.markers = toggleMarker(player.markers || [], markerKey);
@@ -427,10 +659,13 @@
             if (container) {
                 container.innerHTML = renderMarkerButtons(id, player.markers, true);
             }
+            addActivityLog(`${player.markers.includes(markerKey) ? 'added' : 'removed'} marker ${getMarkerLabel(markerKey)} on ${player.name}.`);
+            saveData(true);
         }
 
         function addPlayer(e) {
             e.preventDefault();
+            if (!requireEditAccess()) return;
             const nameInput = document.getElementById('newName');
             const powerInput = document.getElementById('newPower');
             const team2PowerInput = document.getElementById('newTeam2Power');
@@ -450,7 +685,7 @@
                 power,
                 team2Power: team2PowerRaw ? team2Power : null,
                 maxAnchors,
-                anchors: maxAnchors,
+                anchors: getMaxAnchorsForDay(maxAnchors, state.day),
                 isOnline: false,
                 markers: [...newPlayerMarkers]
             }));
@@ -461,62 +696,83 @@
             anchorsInput.value = '8';
             newPlayerMarkers = [];
 
-            saveData();
+            addActivityLog(`added player ${name}.`);
+            saveData(true);
         }
 
         function deletePlayer(id) {
+            if (!requireEditAccess()) return;
+            const player = state.players.find(p => p.id === id);
             state.players = state.players.filter(p => p.id !== id);
-            saveData();
+            if (player) addActivityLog(`deleted player ${player.name}.`);
+            saveData(true);
         }
 
         function toggleOnline(id) {
+            if (!requireEditAccess()) return;
             const player = state.players.find(p => p.id === id);
             if (player) {
                 player.isOnline = !player.isOnline;
-                saveData();
+                addActivityLog(`set ${player.name} ${player.isOnline ? 'online' : 'offline'}.`);
+                saveData(true);
             }
         }
 
         function useAnchor(id) {
+            if (!requireEditAccess()) return;
             const player = state.players.find(p => p.id === id);
             if (player && player.anchors > 0) {
                 player.anchors -= 1;
-                saveData();
+                addActivityLog(`used one anchor on ${player.name}.`);
+                saveData(true);
             }
         }
 
         function giveBackAnchor(id) {
+            if (!requireEditAccess()) return;
             const player = state.players.find(p => p.id === id);
             if (player) {
-                player.anchors += 1;
-                saveData();
+                player.anchors = clampAnchorsForDay(player.anchors + 1, player.maxAnchors);
+                addActivityLog(`gave one anchor back to ${player.name}.`);
+                saveData(true);
             }
         }
 
         function advanceDay() {
+            if (!requireEditAccess()) return;
+            const nextDay = state.day + 1;
             state.players.forEach(p => {
-                p.anchors += p.maxAnchors;
+                p.anchors = clampAnchorsForDay(p.anchors + p.maxAnchors, p.maxAnchors, nextDay);
             });
-            state.day += 1;
-            saveData();
+            state.day = nextDay;
+            addActivityLog(`advanced the tracker to day ${state.day}.`);
+            saveData(true);
         }
 
         function goBackDay() {
+            if (!requireEditAccess()) return;
             if (state.day <= 1) return;
-
+            const previousDay = state.day - 1;
             state.players.forEach(p => {
-                p.anchors = Math.max(0, p.anchors - p.maxAnchors);
+                const currentDayMax = getMaxAnchorsForDay(p.maxAnchors, state.day);
+                const previousDayMax = getMaxAnchorsForDay(p.maxAnchors, previousDay);
+                p.anchors = p.anchors >= currentDayMax
+                    ? previousDayMax
+                    : clampAnchorsForDay(p.anchors - p.maxAnchors, p.maxAnchors, previousDay);
             });
-            state.day -= 1;
-            saveData();
+            state.day = previousDay;
+            addActivityLog(`went back to day ${state.day}.`);
+            saveData(true);
         }
 
         function endEvent() {
+            if (!requireEditAccess()) return;
             state.day = 1;
             state.players.forEach(p => {
-                p.anchors = p.maxAnchors;
+                p.anchors = getMaxAnchorsForDay(p.maxAnchors, 1);
             });
-            saveData();
+            addActivityLog('ended the event and reset all anchors to day 1.');
+            saveData(true);
         }
 
         function startEditing(id) {
@@ -532,8 +788,15 @@
         }
 
         function savePlayerEdit(id) {
+            if (!requireEditAccess()) return;
             const player = state.players.find(p => p.id === id);
             if (!player) return;
+
+            const previousName = player.name;
+            const previousPower = player.power;
+            const previousTeam2Power = player.team2Power;
+            const previousMaxAnchors = player.maxAnchors;
+            const previousAnchors = player.anchors;
 
             const name = document.getElementById(`edit-name-${id}`).value.trim();
             const power = parsePowerValue(document.getElementById(`edit-power-${id}`).value);
@@ -548,10 +811,20 @@
             player.power = power;
             player.team2Power = team2PowerInput ? team2Power : null;
             player.maxAnchors = maxAnchors;
-            player.anchors = anchors;
+            player.anchors = clampAnchorsForDay(anchors, maxAnchors);
+
+            if (previousName !== player.name) addActivityLog(`renamed ${previousName} to ${player.name}.`);
+            if (previousPower !== player.power) addActivityLog(`changed main power of ${player.name} to ${formatPowerValue(player.power)}.`);
+            if (previousTeam2Power !== player.team2Power) {
+                addActivityLog(player.team2Power === null
+                    ? `removed team 2 power from ${player.name}.`
+                    : `changed team 2 power of ${player.name} to ${formatPowerValue(player.team2Power)}.`);
+            }
+            if (previousMaxAnchors !== player.maxAnchors) addActivityLog(`changed anchors per day of ${player.name} to ${player.maxAnchors}.`);
+            if (previousAnchors !== player.anchors) addActivityLog(`changed anchors left of ${player.name} to ${player.anchors}.`);
 
             editingId = null;
-            saveData();
+            saveData(true);
         }
 
         function cancelEditing() {
@@ -580,7 +853,7 @@
                     const parsed = JSON.parse(event.target.result);
                     if (parsed.players && parsed.day) {
                         applyLoadedState(parsed);
-                        saveData();
+                        saveData(true);
                         alert('Data file loaded successfully!');
                     } else {
                         alert('Invalid backup file format.');
@@ -596,7 +869,7 @@
 
         function switchTab(tab, triggerSave = true) {
             state.activeTab = tab;
-            if (triggerSave) saveData();
+            if (triggerSave) saveData(false);
 
             const tabPlanner = document.getElementById('tab-planner');
             const tabRoster = document.getElementById('tab-roster');
@@ -619,17 +892,17 @@
         function updatePlanner() {
             state.enemyPower = document.getElementById('enemyPower').value;
             state.threshold = parseFloat(document.getElementById('threshold').value) || 0;
-            saveData();
+            saveData(true);
         }
 
         function updatePlannerSearch() {
             state.plannerSearch = document.getElementById('plannerSearch').value;
-            saveData();
+            saveData(false);
         }
 
         function updateRosterSearch() {
             state.rosterSearch = document.getElementById('rosterSearch').value;
-            saveData();
+            saveData(false);
         }
 
         function matchesPlayerSearch(player, searchText) {
@@ -697,6 +970,13 @@
             const newMarkerButtons = document.getElementById('newMarkerButtons');
             if (newMarkerButtons) {
                 newMarkerButtons.innerHTML = renderMarkerButtons('new', newPlayerMarkers, false);
+            }
+
+            const activityLog = document.getElementById('activity-log');
+            if (activityLog) {
+                activityLog.innerHTML = state.activityLog.length
+                    ? state.activityLog.map(entry => `<div class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm"><span class="font-bold text-amber-200">${escapeHtml(entry.actor)}</span> <span class="text-slate-200">${escapeHtml(entry.message)}</span> <span class="text-slate-500 text-xs">(${escapeHtml(entry.timestamp)})</span></div>`).join('')
+                    : '<p class="text-slate-500 text-sm">No changes logged yet.</p>';
             }
 
             const target = parsePowerValue(state.enemyPower) || 0;
@@ -816,18 +1096,18 @@
             `;
 
             const actionButtonsHtml = mode === 'planner' ? `
-                <button onclick="useAnchor('${player.id}')" ${player.anchors <= 0 ? 'disabled' : ''} class="flex-1 py-2 rounded-lg font-bold flex items-center justify-center gap-2 transition-transform active:scale-95 ${player.anchors > 0 ? 'bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-900/50' : 'bg-slate-700 text-slate-500 cursor-not-allowed'}">
+                <button onclick="useAnchor('${player.id}')" ${player.anchors <= 0 || !isEditUnlocked ? 'disabled' : ''} class="flex-1 py-2 rounded-lg font-bold flex items-center justify-center gap-2 transition-transform active:scale-95 ${player.anchors > 0 && isEditUnlocked ? 'bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-900/50' : 'bg-slate-700 text-slate-500 cursor-not-allowed'}">
                     <i class="fas fa-khanda"></i> Attack (-1)
                 </button>
             ` : isEditing ? `
-                <button onclick="deletePlayer('${player.id}')" class="px-3 py-2 text-slate-400 hover:text-red-300 hover:bg-red-950/30 rounded-lg transition-colors border border-slate-700">
+                <button onclick="deletePlayer('${player.id}')" ${!isEditUnlocked ? 'disabled' : ''} class="px-3 py-2 rounded-lg transition-colors border border-slate-700 ${isEditUnlocked ? 'text-slate-400 hover:text-red-300 hover:bg-red-950/30' : 'text-slate-600 cursor-not-allowed'}">
                     <i class="fas fa-trash-alt"></i>
                 </button>
             ` : `
-                <button onclick="startEditing('${player.id}')" class="flex-1 py-2 rounded-lg font-bold flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+                <button onclick="startEditing('${player.id}')" ${!isEditUnlocked ? 'disabled' : ''} class="flex-1 py-2 rounded-lg font-bold flex items-center justify-center gap-2 ${isEditUnlocked ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} transition-colors">
                     <i class="fas fa-pen"></i> Edit
                 </button>
-                <button onclick="deletePlayer('${player.id}')" class="p-2 text-slate-500 hover:text-red-400 hover:bg-slate-700 rounded-lg transition-colors">
+                <button onclick="deletePlayer('${player.id}')" ${!isEditUnlocked ? 'disabled' : ''} class="p-2 rounded-lg transition-colors ${isEditUnlocked ? 'text-slate-500 hover:text-red-400 hover:bg-slate-700' : 'text-slate-600 cursor-not-allowed'}">
                     <i class="fas fa-trash-alt text-lg"></i>
                 </button>
             `;
@@ -839,11 +1119,11 @@
                         <div class="flex flex-col items-end shrink-0 gap-1">
                             <span class="text-2xl font-black text-blue-400">${player.anchors}</span>
                             <span class="text-xs text-slate-400">Anchors left</span>
-                            <button onclick="giveBackAnchor('${player.id}')" class="text-[11px] px-2 py-1 rounded-md border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-colors" title="Give 1 anchor back">+1 anchor</button>
+                            <button onclick="giveBackAnchor('${player.id}')" ${!isEditUnlocked ? 'disabled' : ''} class="text-[11px] px-2 py-1 rounded-md border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-colors ${!isEditUnlocked ? 'opacity-50 cursor-not-allowed' : ''}" title="Give 1 anchor back">+1 anchor</button>
                         </div>
                     </div>
                     <div class="flex gap-2 mt-auto pt-2 border-t border-slate-700/50">
-                        <button onclick="toggleOnline('${player.id}')" class="flex-1 py-2 rounded-lg font-medium text-sm flex items-center justify-center gap-2 transition-colors ${player.isOnline ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-green-600 text-white hover:bg-green-500'}">
+                        <button onclick="toggleOnline('${player.id}')" ${!isEditUnlocked ? 'disabled' : ''} class="flex-1 py-2 rounded-lg font-medium text-sm flex items-center justify-center gap-2 transition-colors ${!isEditUnlocked ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : player.isOnline ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-green-600 text-white hover:bg-green-500'}">
                             <i class="fas ${player.isOnline ? 'fa-moon' : 'fa-sun'}"></i> ${player.isOnline ? 'Set Offline' : 'Set Online'}
                         </button>
                         ${actionButtonsHtml}
